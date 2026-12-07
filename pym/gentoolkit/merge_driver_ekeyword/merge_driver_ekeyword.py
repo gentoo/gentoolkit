@@ -179,7 +179,7 @@ def main(argv: Sequence[str]) -> int:
             "-L",
             "base",
             "-L",
-            "ours",
+            "theirs",
             A,
             O,
             B,
