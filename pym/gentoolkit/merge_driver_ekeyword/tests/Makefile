@@ -3,6 +3,8 @@ TESTS = \
 	multiple-KEYWORDS-conflict \
 	conflict-near-KEYWORDS \
 	non-KEYWORDS-conflict \
+	same-keyword-conflict \
+	same-keyword-same-change \
 	$(NULL)
 
 .PHONY: $(TESTS)
@@ -42,3 +44,17 @@ non-KEYWORDS-conflict: GENTOO-is-set
 	sed -e 's/{9..11}/{9..12}/'  $@/common-ancestor.ebuild > $@/A.ebuild
 	sed -e 's/{9..11}/{10..11}/' $@/common-ancestor.ebuild > $@/B.ebuild
 	# No expected.ebuild
+
+same-keyword-conflict: GENTOO-is-set
+	mkdir -p $@
+	git -C "$(GENTOO)" show 27aaf96d86ce53c80c967130a31cf0bec5a07c27:x11-apps/xconsole/xconsole-1.1.0.ebuild > $@/common-ancestor.ebuild
+	sed -e 's/~arm64/-arm64/' $@/common-ancestor.ebuild > $@/A.ebuild
+	sed -e 's/~arm64/arm64/'  $@/common-ancestor.ebuild > $@/B.ebuild
+	# No expected.ebuild
+
+same-keyword-same-change: GENTOO-is-set
+	mkdir -p $@
+	git -C "$(GENTOO)" show 27aaf96d86ce53c80c967130a31cf0bec5a07c27:x11-apps/xconsole/xconsole-1.1.0.ebuild > $@/common-ancestor.ebuild
+	sed -e 's/~arm64/arm64/' $@/common-ancestor.ebuild > $@/A.ebuild
+	sed -e 's/~arm64/arm64/' -e 's/~x86/x86/' $@/common-ancestor.ebuild > $@/B.ebuild
+	cp $@/B.ebuild $@/expected.ebuild

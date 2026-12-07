@@ -114,9 +114,38 @@ def apply_keyword_changes(ebuild: str, pathname: str, changes: KeywordChanges) -
     return result
 
 
+def keywords_line(ebuild: str) -> Optional[str]:
+    with open(ebuild, encoding="utf-8") as e:
+        lines = [line for line in e if "KEYWORDS=" in line]
+    return lines[0] if len(lines) == 1 else None
+
+
+def keyword_map(ebuild: str) -> Optional[dict[str, str]]:
+    line = keywords_line(ebuild)
+    if line is None:
+        return None
+    return {kw.lstrip("~-"): kw for kw in keyword_array(line)}
+
+
+def conflicting_keyword_changes(base: str, ours: str, theirs: str) -> bool:
+    """Whether ours and theirs changed the same arch to different keywords."""
+    maps = [keyword_map(e) for e in (base, ours, theirs)]
+    if None in maps:
+        return False
+    o, a, b = maps
+    for arch in o.keys() | a.keys() | b.keys():
+        old, mine, other = o.get(arch), a.get(arch), b.get(arch)
+        if mine != old and other != old and mine != other:
+            return True
+    return False
+
+
 def merge_keywords(O, A, B, P) -> int:
     # Get changes to KEYWORDS= from %O to %B
     if changes := keyword_changes(O, B):
+        # Refuse to pick a winner if %A changed the same keyword differently
+        if conflicting_keyword_changes(O, A, B):
+            return -1
         # Apply %O -> %B changes to %A
         return apply_keyword_changes(A, P, changes)
     return -1
