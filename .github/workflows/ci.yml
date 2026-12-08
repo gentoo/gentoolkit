@@ -5,49 +5,55 @@ on: [push, pull_request]
 jobs:
   build:
 
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # Portage's CI image, which has each Python in the matrix, with pytest
+    # and setuptools, in /opt/python/<version>. When Portage drops one from
+    # the image, drop it here. See
+    # https://github.com/gentoo/portage/blob/master/.github/ci/Dockerfile.
+    # Run as root, since the setup steps write outside the workspace.
+    container:
+      image: ghcr.io/gentoo/portage-ci:master
+      options: --user 0
+    defaults:
+      run:
+        shell: bash
     strategy:
       matrix:
         python-version:
         - '3.9'
         - '3.10'
         - '3.11'
-        - '3.12-dev'
-        - '3.14-dev'
-        - 'pypy-3.9'
-        - 'pypy-3.10'
+        - '3.12'
+        - '3.13'
+        - '3.14'
+        - '3.15'
+        - 'pypy-3.11'
+      fail-fast: false
 
     env:
       # TODO: get this dynamically
       PORTAGE_VERSION: "3.0.70"
 
     steps:
-    - uses: actions/checkout@v2
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v2
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install dependencies
+    - uses: actions/checkout@v7
+    - name: Select Python ${{ matrix.python-version }}
       run: |
-        set -xe
+        echo "/opt/python/${{ matrix.python-version }}/bin" >> "${GITHUB_PATH}"
+    - name: Show versions
+      run: |
         python -VV
         python -m site
-        python -m pip install --upgrade pip
-        # setuptools needed for 3.12+ because of https://github.com/mesonbuild/meson/issues/7702.
-        python -m pip install meson ninja setuptools pytest
     - name: Install portage
       run: |
         mkdir portage
         wget -qO - "https://github.com/gentoo/portage/archive/portage-${PORTAGE_VERSION}.tar.gz" | tar xz -C portage --strip-components=1
-        sudo groupadd -g 250 portage
-        sudo useradd -g portage -d /var/tmp/portage -s /bin/false -u 250 portage
     - name: Setup gentoo env (required by portage)
       run: |
-        sudo mkdir -p /var/db/repos/gentoo /etc/portage /var/cache/distfiles
-        wget -qO - "https://github.com/gentoo-mirror/gentoo/archive/master.tar.gz" | sudo tar xz -C /var/db/repos/gentoo --strip-components=1
-        sudo wget "https://www.gentoo.org/dtd/metadata.dtd" -O /var/cache/distfiles/metadata.dtd
-        sudo wget "https://raw.githubusercontent.com/gentoo/portage/refs/heads/master/cnf/repos.conf" -O /etc/portage/repos.conf
-        sudo ln -s /var/db/repos/gentoo/profiles/default/linux/amd64/23.0/systemd /etc/portage/make.profile
+        mkdir -p /var/db/repos/gentoo /var/cache/distfiles
+        wget -qO - "https://github.com/gentoo-mirror/gentoo/archive/master.tar.gz" | tar xz -C /var/db/repos/gentoo --strip-components=1
+        wget "https://www.gentoo.org/dtd/metadata.dtd" -O /var/cache/distfiles/metadata.dtd
+        wget "https://raw.githubusercontent.com/gentoo/portage/refs/heads/master/cnf/repos.conf" -O /etc/portage/repos.conf
+        ln -sfn /var/db/repos/gentoo/profiles/default/linux/amd64/23.0/systemd /etc/portage/make.profile
     - name: Test meson install --destdir /tmp/install-root
       run: |
         echo -e "[binaries]\npython = '$(command -v python)'" > /tmp/native.ini
