@@ -378,7 +378,7 @@ def get_settings(conf=None):
     trees["/"]["porttree"].settings = mysettings
     portdb = trees["/"]["porttree"]
     portdb.dbapi.settings = mysettings
-    portdb.dbapi.porttrees = [portage.portdb.porttree_root]
+    portdb.dbapi.porttrees = [portdb.dbapi.repositories.mainRepoLocation()]
     # does it make sense to remove _all_ useless stuff or just leave it as it is?
     # portdb.dbapi._aux_cache_keys.clear()
     # portdb.dbapi._aux_cache_keys.update(["EAPI", "KEYWORDS", "SLOT"])
