@@ -5,6 +5,10 @@ TESTS = \
 	non-KEYWORDS-conflict \
 	same-keyword-conflict \
 	same-keyword-same-change \
+	copyright-one-side \
+	copyright-both-sides \
+	copyright-both-sides-KEYWORDS-one-side \
+	copyright-both-sides-same-keyword-conflict \
 	$(NULL)
 
 .PHONY: $(TESTS)
@@ -58,3 +62,31 @@ same-keyword-same-change: GENTOO-is-set
 	sed -e 's/~arm64/arm64/' $@/common-ancestor.ebuild > $@/A.ebuild
 	sed -e 's/~arm64/arm64/' -e 's/~x86/x86/' $@/common-ancestor.ebuild > $@/B.ebuild
 	cp $@/B.ebuild $@/expected.ebuild
+
+copyright-one-side: GENTOO-is-set
+	mkdir -p $@
+	git -C "$(GENTOO)" show 27aaf96d86ce53c80c967130a31cf0bec5a07c27:x11-apps/xconsole/xconsole-1.1.0.ebuild > $@/common-ancestor.ebuild
+	sed -e 's/1999-2024/1999-2025/' -e 's/~arm64/arm64/' $@/common-ancestor.ebuild > $@/A.ebuild
+	sed -e 's/~x86/x86/' $@/common-ancestor.ebuild > $@/B.ebuild
+	sed -e 's/1999-2024/1999-2025/' -e 's/~arm64/arm64/' -e 's/~x86/x86/' $@/common-ancestor.ebuild > $@/expected.ebuild
+
+copyright-both-sides: GENTOO-is-set
+	mkdir -p $@
+	git -C "$(GENTOO)" show 27aaf96d86ce53c80c967130a31cf0bec5a07c27:x11-apps/xconsole/xconsole-1.1.0.ebuild > $@/common-ancestor.ebuild
+	sed -e 's/1999-2024/1999-2025/' -e 's/~arm64/arm64/' $@/common-ancestor.ebuild > $@/A.ebuild
+	sed -e 's/1999-2024/1999-2025/' -e 's/~x86/x86/' $@/common-ancestor.ebuild > $@/B.ebuild
+	sed -e 's/1999-2024/1999-2025/' -e 's/~arm64/arm64/' -e 's/~x86/x86/' $@/common-ancestor.ebuild > $@/expected.ebuild
+
+copyright-both-sides-KEYWORDS-one-side: GENTOO-is-set
+	mkdir -p $@
+	git -C "$(GENTOO)" show 27aaf96d86ce53c80c967130a31cf0bec5a07c27:x11-apps/xconsole/xconsole-1.1.0.ebuild > $@/common-ancestor.ebuild
+	sed -e 's/1999-2024/1999-2025/' $@/common-ancestor.ebuild > $@/A.ebuild
+	sed -e 's/1999-2024/1999-2025/' -e 's/~arm64/arm64/' $@/common-ancestor.ebuild > $@/B.ebuild
+	sed -e 's/1999-2024/1999-2025/' -e 's/~arm64/arm64/' $@/common-ancestor.ebuild > $@/expected.ebuild
+
+copyright-both-sides-same-keyword-conflict: GENTOO-is-set
+	mkdir -p $@
+	git -C "$(GENTOO)" show 27aaf96d86ce53c80c967130a31cf0bec5a07c27:x11-apps/xconsole/xconsole-1.1.0.ebuild > $@/common-ancestor.ebuild
+	sed -e 's/1999-2024/1999-2025/' -e 's/~arm64/-arm64/' $@/common-ancestor.ebuild > $@/A.ebuild
+	sed -e 's/1999-2024/1999-2025/' -e 's/~arm64/arm64/' $@/common-ancestor.ebuild > $@/B.ebuild
+	# No expected.ebuild
