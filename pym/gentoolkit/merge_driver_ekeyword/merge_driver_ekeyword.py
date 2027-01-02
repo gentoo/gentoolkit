@@ -56,10 +56,20 @@ def keyword_line_changes(old: str, new: str) -> KeywordChanges:
     return changes
 
 
-def keyword_changes(ebuild1: str, ebuild2: str) -> Optional[KeywordChanges]:
-    with open(ebuild1, encoding="utf-8") as e1, open(ebuild2, encoding="utf-8") as e2:
+def keyword_changes(base: str, ours: str, theirs: str) -> Optional[KeywordChanges]:
+    with open(base, encoding="utf-8") as e1, open(theirs, encoding="utf-8") as e2:
         lines1 = e1.readlines()
         lines2 = e2.readlines()
+
+        # If both sides have the same first line (the Copyright line), it's
+        # already merged, so don't let it hide a change to KEYWORDS.
+        with open(ours, encoding="utf-8") as e:
+            if lines2[:1] == [e.readline()]:
+                lines1[:1] = lines2[:1]
+
+        # unified_diff() doesn't yield even a header if nothing differs.
+        if lines1 == lines2:
+            return None
 
         diff = difflib.unified_diff(lines1, lines2, n=0)
         assert next(diff) == "--- \n"
@@ -142,7 +152,7 @@ def conflicting_keyword_changes(base: str, ours: str, theirs: str) -> bool:
 
 def merge_keywords(O, A, B, P) -> int:
     # Get changes to KEYWORDS= from %O to %B
-    if changes := keyword_changes(O, B):
+    if changes := keyword_changes(O, A, B):
         # Refuse to pick a winner if %A changed the same keyword differently
         if conflicting_keyword_changes(O, A, B):
             return -1

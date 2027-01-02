@@ -25,7 +25,14 @@ def file_contents(filename):
 
 
 @pytest.mark.parametrize("testdir,reverse", TESTDATA)
-def test_merge(testdir, reverse):
+def test_merge(testdir, reverse, monkeypatch):
+    # main() falls back to exec'ing git merge-file, which would replace the
+    # pytest process and end the run without reporting a failure.
+    def no_exec(*args):
+        pytest.fail("fell back to git merge-file")
+
+    monkeypatch.setattr(os, "execlp", no_exec)
+
     with tempfile.TemporaryDirectory() as tmpdir:
         shutil.copytree(testdir, tmpdir, dirs_exist_ok=True)
 
